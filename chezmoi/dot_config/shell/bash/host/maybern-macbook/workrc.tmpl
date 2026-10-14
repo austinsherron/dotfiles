@@ -4,6 +4,7 @@ source "${BASH_LIB}/api/git.sh"
 source "${BASH_LIB}/core/str.sh"
 source "${BASH_LIB}/utils/file.sh"
 source "${BASH_LIB}/utils/input.sh"
+source "${BASH_LIB}/utils/sys.sh"
 
 
 ## args ########################################################################
@@ -28,6 +29,7 @@ export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
 
 ### rename
 
+alias d="dev"
 alias hf="helmfile"
 alias kc="kubectl"
 alias kctx="kubectx"
@@ -55,14 +57,32 @@ function pr() {
 
 # git
 
+# cd to a fuzzily-selected worktree, identified as "<category>/<item>"
 function fcheckout_tree() {
     local worktree
 
-    worktree="$(git ls-worktree | fzf --height=8 +i +m -e)"
-    cd "${WORK_ROOT}/${worktree}" || return
+    worktree="$(git::list_worktrees -r | fzf --height=8 +i +m -e)"
+    [[ -n "${worktree}" ]] || return
+
+    cd "$(git::worktree_root)/${worktree}" || return
+}
+
+# cd to the worktree in which a fuzzily-selected branch is checked out. Under the
+# category model a branch lives in one worktree for the life of the work item, so
+# jumping to it is usually what's wanted, rather than checking it out here.
+function fcheckout_branch_tree() {
+    local branch
+    local worktree
+
+    branch="$(git branches -f)" || return
+    [[ -n "${branch}" ]] || return
+
+    worktree="$(git change-branch -p "${branch}")" || return
+    cd "${worktree}" || return
 }
 
 alias fct="fcheckout_tree"
+alias fcb="fcheckout_branch_tree"
 
 # just
 
@@ -124,6 +144,19 @@ function lin() {
 }
 
 # misc
+
+declare -A _ENV_MAP=(
+    [prod]=com
+    [staging]=staging
+    [sandbox]=internal
+)
+
+function get_version() {
+    local env="${1}"
+    local suffix="${_ENV_MAP[${env}]}"
+
+    curl -s "https://app.maybern.${suffix}/api/version/" | jq -r ".release_version"
+}
 
 function get_prod_version() {
     curl -s "https://app.maybern.com/api/version/" | jq -r ".release_version"
@@ -244,6 +277,31 @@ function send-slack-message() {
     echo "$res" | jq -r '.ok'
 }
 
+# terraform
+
+function terraform_cd() {
+    local env="${1:-dev}" path
+    path="$(git::worktree)/infrastructure/terraform/env/${env}"
+
+    if [[ ! -d "${path}" ]]; then
+        ulogger error "'${env}' is not a valid terraform env"
+        return 1
+    fi
+
+    cd "${path}" || return 1
+}
+
+function run_terraform() {
+    local cmd="${1:-plan}"
+    local env="${2:-dev}"
+
+    terraform_cd "${env}" || return 1
+    terraform init && terraform "${cmd}"
+}
+
+alias tfcd="terraform_cd"
+alias tfr="run_terraform"
+
 ## tools #######################################################################
 
 # claude
@@ -255,7 +313,6 @@ git::in_repo_worktree maybern && CLAUDE_PROJECT_DIR="$(git::worktree)"
 
 if [[ "${STAGE}" = "POST" ]] && path::is_child "$(pwd)" "${WORK_ROOT}"; then
     source "${MAYBERN_BACKEND}/.venv/bin/activate"
-    nvm use "$(cat "${MAYBERN_FRONTEND}/.nvmrc")"
 fi
 
 # mcp config
@@ -269,3 +326,7 @@ eval "$(mise activate bash)"
 # temporal
 
 export TEMPORAL_API_KEY="{{ (onepasswordDetailsFields "2culwzsyrww25lf76ytatwrmx4" "" "my").credential.value }}"
+
+# typesafe
+
+export TYPESAFE_API_KEY="{{ onepasswordRead "op://work/xiiotd3urzarq4npr4rbk36nva/key" "my" }}"

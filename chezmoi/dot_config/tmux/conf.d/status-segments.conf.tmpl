@@ -14,7 +14,6 @@ set -g @agent_style_error "#[fg=#1c1b19 bg=#f75341 bold]"
 set -g @agent_style_input "#[fg=#1c1b19 bg=#fbb829 bold]"
 set -g @agent_style_done  "#[fg=#1c1b19 bg=#519f50 bold]"
 
-# splice the indicator into the theme's window status formats
-#
-# NOTE: must run after the theme
-run "{{ print (env "TMUX_ROOT_PUB") "/scripts/init-agent-status.sh" }}"
+# NOTE: the indicator is spliced into the theme's window status formats by
+# init-agent-status.sh, which runs from post-plugins.conf since it must follow
+# the theme

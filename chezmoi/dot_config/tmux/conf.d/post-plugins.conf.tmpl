@@ -1,0 +1,25 @@
+# vim: set filetype=tmux :
+
+## post plugins ################################################################
+
+# Everything that has to run after tpm has loaded the plugins. Sourced by the
+# backgrounded tpm run at the end of plugins.conf, not by tmux.conf, so these
+# block only that run's client, never tmux's global command queue.
+
+# workaround for initializing tmux-continuum w/ tmux 3.6+ (see script for details)
+run "{{ print (env "TMUX_ROOT_PUB") "/scripts/init-continuum.sh" }}"
+
+# the plugin's toggle doesn't preserve the window layout, so point its keys at
+# the wrapper that does (see script for details)
+#
+# NOTE: these override bindings the plugin registers for itself, so they have to
+# come after tpm -- that's what sources its agent-sidebar.conf -- and the keys
+# have to stay in sync with @sidebar_key/@sidebar_key_all
+bind-key a run-shell "{{ print (env "TMUX_ROOT_PUB") "/scripts/agent-sidebar-toggle.sh" }} toggle '#{window_id}' '#{pane_current_path}'"
+bind-key A run-shell "{{ print (env "TMUX_ROOT_PUB") "/scripts/agent-sidebar-toggle.sh" }} toggle-all"
+
+# splice the agent status indicator into the theme's window status formats (see:
+# status-segments.conf)
+#
+# NOTE: must run after the theme and init-continuum.sh
+run "{{ print (env "TMUX_ROOT_PUB") "/scripts/init-agent-status.sh" }}"

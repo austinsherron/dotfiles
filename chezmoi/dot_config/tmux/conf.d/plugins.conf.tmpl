@@ -54,19 +54,13 @@ set -g @fingers-skip-wizard 1
 
 ## install #####################################################################
 
-# initialize TMUX plugin manager (keep this line at the very bottom of tmux.conf)
-run "{{ print (env "TMUX_ROOT_PUB") "/plugins/tpm/tpm" }}"
-
-## post install ################################################################
-
-# workaround for initializing tmux-continuum w/ tmux 3.6+ (see script for details)
-run "{{ print (env "TMUX_ROOT_PUB") "/scripts/init-continuum.sh" }}"
-
-# the plugin's toggle doesn't preserve the window layout, so point its keys at
-# the wrapper that does (see script for details)
+# initialize TMUX plugin manager, then everything that has to follow it (see:
+# post-plugins.conf)
 #
-# NOTE: these override bindings the plugin registers for itself, so they have to
-# come after the tpm run above -- that's what sources its agent-sidebar.conf --
-# and the keys have to stay in sync with @sidebar_key/@sidebar_key_all
-bind-key a run-shell "{{ print (env "TMUX_ROOT_PUB") "/scripts/agent-sidebar-toggle.sh" }} toggle '#{window_id}' '#{pane_current_path}'"
-bind-key A run-shell "{{ print (env "TMUX_ROOT_PUB") "/scripts/agent-sidebar-toggle.sh" }} toggle-all"
+# NOTE: "run -b", not "run": startup config runs on tmux's global command queue,
+# which is also where event hooks (e.g.: pane-focus-in) run. A blocking run that
+# never returns stalls every one of those hooks for the life of the server (seen
+# under tmux 3.8: tmux-yank's setup hung on a nested "tmux show-option" at boot).
+# In the background, tpm and the post-plugins steps run in order on their own
+# client's queue instead
+run -b "{{ print (env "TMUX_ROOT_PUB") "/plugins/tpm/tpm" }} ; tmux source-file {{ print (env "TMUX_ROOT_PUB") "/conf.d/post-plugins.conf" }}"
