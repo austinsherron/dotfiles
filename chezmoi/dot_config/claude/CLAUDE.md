@@ -221,3 +221,14 @@ Examples:
 
 * If the current session name doesn't follow the ticket pattern, reuse the name as-is and use `opus`.
 * If the session name contains a `'`, write it as `'\''` so the shell quoting doesn't break.
+
+## Bash output
+
+Keep Bash output small; large results waste context.
+
+* Pipe long output through `head`, `tail`, or `grep`.
+* Don't `cat` large files. Use Read w/ `offset`/`limit` instead.
+* Prefer `git diff --stat` or `--name-only` before a full diff, and pass `--quiet` to noisy
+  commands (e.g.: `git worktree add -q`).
+* A `bash-output-guard.sh` hook blocks oversized `cat`/`git diff`/`git log` output. Append
+  `# allow-large-output` to the command only when the full output is really needed.
