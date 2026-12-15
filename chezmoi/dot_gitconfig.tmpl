@@ -58,6 +58,7 @@
     # [fuzzy]
     fcheckout  = !BRANCH=`git lsf $@` && git change-branch ${BRANCH} #
     frcheckout = !BRANCH=`git ls-remote | awk '{print $2}' | cut -d '/' -f3- | fzf --height=8 +i +m -e` && git change-branch ${BRANCH}
+    fctree     = worktree switch -f
     fdiff      = !BRANCH=`git lsf $@` && git diff ${BRANCH} #
     frdiff     = !BRANCH=`git rls $@ | sed 's/.*refs\\/heads\\///' | fzf --height=8 +i +m -e` && git diff ${BRANCH}
     fdel       = !BRANCH=`git lsf $@` && git branch -d ${BRANCH} #
@@ -96,12 +97,13 @@
     fc  = fcheckout
     fd  = fdel
     fdf = fdiff
-    ffD = ffdel
+    ffd = ffdel
     fm  = fmerge
     fp  = push --force
     frb = frebase
     frc = frcheckout
     frd = frdel
+    ft  = fctree
     h   = home
     hd  = hdiff
     l   = log

@@ -214,28 +214,22 @@ function profile-sh() {
 
 ## utils #######################################################################
 
-function sh-pop() {
-    tmux-popup bash --dim 90x30 --exit
+function strip() {
+    tr -d '\n'
 }
 
 function fz-history() {
     history | fzf-tmux -p
 }
 
-function help() {
-    if [[ "${1:-}" == "aws" ]]; then
-        tmux-popup "$* help | less" --exit
+function mvtmp() {
+    if [[ -d ~/Downloads/.tmp ]]; then
+        mv ~/Downloads/.tmp ~/Downloads/tmp
+    elif [[ -d ~/Downloads/tmp ]]; then
+        mv ~/Downloads/tmp ~/Downloads/.tmp
     else
-        tmux-popup "$* --help | less" --exit
+        return 1
     fi
-}
-
-function man() {
-    tmux-popup man "$@" --exit
-}
-
-function tldr() {
-    tmux-popup tldr "$@" -h 70% --exit
 }
 
 ## xplr ########################################################################
