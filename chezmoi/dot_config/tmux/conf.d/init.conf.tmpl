@@ -15,4 +15,10 @@ set-option -g default-shell /opt/homebrew/bin/bash
 {{- end }}
 
 # load tmux env vars
-run-shell "tmux-env --file ${XDG_CONFIG_HOME}/tmux/env"
+#
+# NOTE: "run -b", not "run": startup config runs on tmux's global command queue,
+# which is also where event hooks (e.g.: pane-focus-in) run. tmux-env calls back
+# into tmux ("tmux show-environment"), and under tmux 3.8 that nested call never
+# returns while a blocking run holds the queue, stalling every event hook for the
+# life of the server (see: plugins.conf)
+run-shell -b "tmux-env --file ${XDG_CONFIG_HOME}/tmux/env"

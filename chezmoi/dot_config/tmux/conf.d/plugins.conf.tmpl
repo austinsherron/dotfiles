@@ -9,7 +9,6 @@ set -g @plugin 'tmux-plugins/tmux-yank'
 set -g @plugin 'tmux-plugins/tmux-open'
 set -g @plugin 'tmux-plugins/tmux-resurrect'
 set -g @plugin 'srcery-colors/srcery-tmux'
-set -g @plugin 'hiroppy/tmux-agent-sidebar'
 # NOTE: this needs to be last; see https://github.com/tmux-plugins/tmux-continuum#known-issues
 set -g @plugin 'tmux-plugins/tmux-continuum'
 
@@ -28,24 +27,15 @@ set -g @resurrect-dir "{{ print (env "TMUX_ROOT_PUB") "/resurrect" }}"
 set -g @continuum-restore 'on'
 set -g @resurrect-capture-pane-contents 'on'
 
+# also save/restore pane titles, stacks and Claude Code sessions (see:
+# tmux-resurrect-hooks; Claude Code sessions are recorded by its SessionStart hook)
+set -g @resurrect-hook-post-save-layout 'tmux-resurrect-hooks save'
+set -g @resurrect-hook-pre-restore-all 'tmux-resurrect-hooks pre-restore'
+set -g @resurrect-hook-post-restore-all 'tmux-resurrect-hooks restore'
+
 # enable and configure tmux auto-boot
 set -g @continuum-boot 'on'
 set -g @continuum-boot-options 'fullscreen'
-
-# agent sidebar ############################################
-
-# NOTE: these must be set before tpm runs, below: tmux-agent-sidebar's entry
-# script sources its own agent-sidebar.conf, which reads them at that point
-
-# the plugin's default toggle key, "e", is already bound to a pane resize (see:
-# conf.d/keymap/pane.conf), and plugins load after conf.d/keymap.conf, so the
-# plugin would silently win. "a" (agent) is free; "A" toggles every window
-set -g @sidebar_key 'a'
-set -g @sidebar_key_all 'A'
-
-# don't spawn a sidebar into every new window: it adds a pane the stashed
-# layouts don't account for (see: tmux-resize-layouts, tmux-stack)
-set -g @sidebar_auto_create 'off'
 
 # misc #####################################################
 

@@ -31,12 +31,12 @@ source-file -q  "{{ print (env "TMUX_ROOT_PUB") "/conf.d/keymap/window.conf" }}"
 # rather than to be worked in (see: tmux-stack, tmux-popup)
 bind-key S choose-tree -s -f "#{?#{m/r:^(_|popup-),#{session_name}},0,1}"
 
-# same tree (and filter), but in a popup; picking switches this client (see:
-# tmux-tree-popup)
+# same tree (sessions only, same filter), but in a popup; picking switches this
+# client (see: tmux-tree-popup)
 #
 # NOTE: run-shell is backgrounded (-b) for the same reason as M-p's: the popup is
 # long-lived. The client is passed as "#{client_name}" since run-shell has none
-bind-key C run-shell -b "tmux-tree-popup -c '#{client_name}'"
+bind-key C run-shell -b "tmux-tree-popup -c '#{client_name}' -d 40x30 -t 2 -- -s"
 
 # bindings for next/prev session. tmux's own "switch-client -n|-p" cycles every
 # session on the server, including the pane-holding ones above, so the cycling
