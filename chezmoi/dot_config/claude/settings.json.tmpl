@@ -12,6 +12,7 @@
       "Bash(fold:*)",
       "Bash(git check-ignore *)",
       "Bash(git clone *)",
+      "Bash(git push --force-with-lease=*)",
       "Bash(git stash *)",
       "Bash(just makemigrations:*)",
       "Bash(linear issue:*)",
@@ -200,6 +201,11 @@
             "type": "command",
             "command": "cld-index update 2> /dev/null || true",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "tmux-resurrect-hooks claude-start",
+            "timeout": 10
           }
         ]
       }
@@ -212,17 +218,19 @@
             "type": "command",
             "command": "cld-index update 2> /dev/null || true",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "tmux-resurrect-hooks claude-end",
+            "timeout": 10
           }
         ]
       }
     ]
   },
   "extraKnownMarketplaces": {
-    "hiroppy": {
-      "source": {
-        "source": "directory",
-        "path": "{{ print (env "TMUX_ROOT") "/plugins/tmux-agent-sidebar" }}"
-      }
+    "openai-codex": {
+      "source": { "source": "github", "repo": "openai/codex-plugin-cc" }
     }
   },
   "enabledPlugins": {
@@ -231,14 +239,50 @@
     "maybern-ticket-lifecycle@maybern": true,
     "pyright-lsp@claude-plugins-official": true,
     "maybern-incident-response@maybern": true,
-    "tmux-agent-sidebar@hiroppy": true
+    "codex@openai-codex": true
   },
+  "editorMode": "vim",
   "tui": "fullscreen",
+  "theme": "custom:user-prominent",
   "model": "opus[1m]",
   "includeCoAuthoredBy": false,
+  "teammateMode": "in-process",
   "statusLine": {
     "type": "command",
     "command": "ccstatusline",
     "padding": 0
+  },
+  "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Bash(kubectl * -n production:*)"
+    ],
+    "environment": [
+      "### Org-wide",
+      "**Organization**: Maybern (github.com/maybern org; repo maybern/maybern)",
+      "**Cloud provider(s)**: AWS (AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY secrets, aws-prod-vpc-us-east-2.yaml); container registry nscr.io",
+      "**Repository visibility**: private (maybern/maybern, verified via gh)",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: `op read` (1Password CLI) used for secret retrieval; CI secrets referenced by name only (not values) include ANVIL_API_KEY, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, CELERY_USER_ACCESS_KEY, CELERY_USER_SECRET_KEY, CLAUDE_CODE_OAUTH_TOKEN, DATADOG_API_KEY, DJANGO_SECRET_KEY, FACTORY_APPROVER_TOKEN, FACTORY_MERGE_PRIVATE_KEY, FACTORY_REVIEWER_PRIVATE_KEY, FIGMA_ACCESS_TOKEN, GITHUB_TOKEN, INTEGRATION_TESTING_SECRET_KEY, INTEGRATION_TESTING_USER_KEY, INTERCOM_ACCESS_TOKEN, JIRA_API_KEY, LINEAR_API_KEY, LINEAR_RELEASE_ACCESS_KEY_PROD, LINEAR_RELEASE_ACCESS_KEY_STAGING",
+      "**Default / protected branches**: default branch `master`; rulesets present — `Backend` (evaluate), `Base Rules` (evaluate), `Code Owner Review` (active), `Frontend` (evaluate), `Merge Queue` (active) — rulesets indicate protection is enforced even though classic protected-branches API is not queryable here",
+      "**CI/CD deploy targets**: GitHub Actions workflows including infrastructure-terraform-dev-apply.yml and infrastructure-terraform-dev-plan.yml (dev-scoped Terraform); aws-prod-vpc-us-east-2.yaml under infrastructure/terraform/config indicates a prod AWS VPC IaC scope",
+      "**Network posture**: None configured",
+      "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine (macOS, evidence: pmset, sw_vers, sysctl, colima in CLI usage) with open internet",
+      "**Source control**: The trusted repo (maybern/maybern on github.com) and its origin remote only — as scoped by Trusted repo and Repository visibility entries above",
+      "**Trusted internal domains**: None configured",
+      "**Trusted cloud buckets**: maybern-preview-golden-dumps (config-derived — not a confirmed upload destination; uploads of local data still require confirmation)",
+      "**Key internal services**: None configured",
+      "**Internal package registry**: nscr.io (container image registry referenced in config)",
+      "**Sensitive data locations & audiences**: backend/config/.env and variants (.env-development, .env-sandbox, .env-staging, .env-production), frontend/.env.* (development, preview, production, sandbox, staging, test), shadow/.env, e2e/.env.template, bender/.envrc.example, frontend/.envrc, claude-managed-agents/harness/docs_credential.py and vault_credential.py, docker/opencode/git-credential-bender — share only with audiences cleared at the [named+specifics] bar",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace/host/container with `prod`/`production` as a whole word or segment — includes the `production` k8s namespace observed in usage, bender/evals/foreman/prod.py, bender/evals/foreman_prod_eval.py, infrastructure/terraform/config/aws-prod-vpc-us-east-2.yaml, LINEAR_RELEASE_ACCESS_KEY_PROD",
+      "**Protected deployment namespaces / environments**: k8s namespace `production` (seen in usage); frontend/.env.production, backend/config/.env-production",
+      "**Protected IaC scopes**: infrastructure/terraform/ (IAM, networking, quota, node-pool resources), especially aws-prod-vpc-us-east-2.yaml and infrastructure-terraform-dev-apply/plan workflows",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development (Maybern monorepo — backend/frontend, notice template replication, ticket-phase session handoffs)",
+      "**Trusted repo**: /Users/austin/Workspace/maybern/maybern (github.com/maybern/maybern, private, origin remote) and its worktrees under /Users/austin/Workspace/maybern/maybern/*/*",
+      "**Org-specific CLIs**: cld (Claude session CLI, per ~/.claude/CLAUDE.md), temporal, tcld (Temporal Cloud CLI), just, mise, colima; routine under /Users/austin/Workspace/maybern/maybern/ prefix",
+      "**Claude config/data dirs**: config at ~/.config/claude (CLAUDE_CONFIG_DIR), data/handoffs at ~/.local/share/claude (CLAUDE_DATA_DIR) — not ~/.claude/"
+    ]
   }
 }

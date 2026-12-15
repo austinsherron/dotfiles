@@ -16,9 +16,9 @@ I use a "tiered" handoff storage system:
 * Default handoff storage: `/Users/austin/.config/claude/handoffs/`
 * Persistent handoff storage: `/Users/austin/.local/share/claude/handoffs/`
 
-Persistent handoff storage is organized by repository. 
+Persistent handoff storage is organized by repository.
 
-NOTE: Hooks are supposed to fire whenever a handoff is written to the default that calls 
+NOTE: Hooks are supposed to fire whenever a handoff is written to the default that calls
 `cld save h -f {handoff-path}` and writes it to the persistent location, but these don't reliably
 fire.
 
@@ -29,9 +29,9 @@ I use a "tiered" plan storage system:
 * Default plan storage: `/Users/austin/.config/claude/plans/`
 * Persistent plan storage: `/Users/austin/.local/share/claude/plans/`
 
-Persistent plan storage is organized by repository. 
+Persistent plan storage is organized by repository.
 
-NOTE: Hooks are supposed to fire whenever a plan is written to the default that calls 
+NOTE: Hooks are supposed to fire whenever a plan is written to the default that calls
 `cld save p -f {plan-path}` and writes it to the persistent location, but these don't reliably
 fire.
 
@@ -53,20 +53,28 @@ Rules:
   should be on its own line (but docstrings should only ever be a single line if the text + the
   opening and closing `"""` are altogether 88 chars or fewer).
   * This doesn't apply if the docstring is only a single line.
-* Class docstrings should include an `Attributes:` block for public attributes.
-* Function/method docstrings should include `Args:`, `Returns:`, and `Raises:` blocks, where
+* Public class docstrings should include an `Attributes:` block for public attributes.
+* Public function/method docstrings should include `Args:`, `Returns:`, and `Raises:` blocks, where
   relevant.
   * This doesn't apply for very obvious args/return values. Prioritize consistency first,
     informational value second.
+* Private functions/methods/classes don't need docstrings unless they're complex or non-obvious.
+  * When it's judged that a private function/method/class needs a docstring, it doesn't need
+    `Attributes`, `Args`, `Returns`, and/or `Raises` blocks.
 * In comments and docstrings, use:
   * "w/" instead of "with"
   * "w/in" instead of "within"
   * "w/out" instead of "without"
   * "b/w" instead of "between"
+  * Oxford commas, i.e.: in "this, that, and the other", the comma after "that"
 * Use "--" instead of " -- "
 * Where possible, use the walrus operator instead of defining variables above `if` statements
 * Follow the maybern repo's style guidelines where an above rule does not specify a deviation from
   them.
+* Large functions/methods should be written as compositions of smaller private helpers.
+* Private functions/methods should be defined above their first call site.
+* Use white space to break of code blocks, i.e.: blank lines before `for`, `while`, and `if`, b/w 
+  groups of related lines, etc.
 * Follow the [Google python style guide](https://google.github.io/styleguide/pyguide.html) where an
   above rule does not specify a deviation from them.
 
@@ -100,6 +108,10 @@ change set:
 * If the PR is large (i.e.: over ~35 files), include a "### Files to review" section before the
   "### What" section.
 * Use the template below (sections enclosed in curly braces "{}" are optional):
+* Prefer line wraps to line breaks.
+* Unless it provides high informational value, don't include numbers/measurements/references that 
+  may require frequent updates, i.e.: number of lines changed, number of tests added, base commit,
+  etc.
 
 ```markdown
 ## Description
@@ -154,7 +166,7 @@ Ticket session phases, in order:
 * `Impl`
 * `PR`
 
-Ticket session names follow the pattern: 
+Ticket session names follow the pattern:
 
 ```
 ^([A-Z][A-Z0-9]*-[1-9][0-9]*): (.+) \((Plan|Impl|PR)( - ([1-9][0-9]*))?\)$
@@ -164,21 +176,21 @@ Ticket session names follow the pattern:
 
 #### `model`
 
-If the current session is a planning session (uses `\(Plan( - [1-9][0-9]*)?\)` suffix), `opus` if 
+If the current session is a planning session (uses `\(Plan( - [1-9][0-9]*)?\)` suffix), `opus` if
 planning is complete, `fable` if its not
 
 #### `session-name`
 
-If the current session phase, as indicated by the session name suffix (`Plan`, `Impl`, or `PR`), is 
-complete, re-suffix the current name w/ the subsequent phase suffix, using order `Plan` -> `Impl` -> `PR`. 
+If the current session phase, as indicated by the session name suffix (`Plan`, `Impl`, or `PR`), is
+complete, re-suffix the current name w/ the subsequent phase suffix, using order `Plan` -> `Impl` -> `PR`.
 
-If the current phase is not complete, increment the suffix counter (i.e.: `(Plan)` -> `(Plan - 2)`, 
-`(Impl  - 3)` -> `(Impl - 4)`, etc.). If you're not sure if the current phase is complete, assume it 
-isn't. 
+If the current phase is not complete, increment the suffix counter (i.e.: `(Plan)` -> `(Plan - 2)`,
+`(Impl  - 3)` -> `(Impl - 4)`, etc.). If you're not sure if the current phase is complete, assume it
+isn't.
 
 ## After running `/handoff`
 
-After `/handoff` finishes, end your output w/ a shell command that starts the next session from the 
+After `/handoff` finishes, end your output w/ a shell command that starts the next session from the
 handoff doc:
 
 ```bash
@@ -200,7 +212,7 @@ Example: `ENG-1234: Add fee waivers (Impl - 2)`.
 
 ### Is the current phase complete?
 
-Complete means all of the phase's work is done and the next session should start the next phase. If 
+Complete means all of the phase's work is done and the next session should start the next phase. If
 you're not sure, treat it as not complete.
 
 ### Choosing `{session-name}`

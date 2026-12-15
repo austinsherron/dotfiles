@@ -1,0 +1,9 @@
+{
+  "name": "User Prominent",
+  "base": "dark",
+  "overrides": {
+    "userMessageBackground": "#1e1b4b",
+    "userMessageBackgroundHover": "#312e81",
+    "briefLabelYou": "#fbbf24"
+  }
+}

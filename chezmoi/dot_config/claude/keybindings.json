@@ -1,0 +1,28 @@
+{
+  "$schema": "https://www.schemastore.org/claude-code-keybindings.json",
+  "$docs": "https://code.claude.com/docs/en/keybindings",
+  "bindings": [
+    {
+      "context": "Chat",
+      "bindings": {
+        "escape": null
+      }
+    },
+    {
+      "context": "Transcript",
+      "bindings": {
+        "ctrl+u": "scroll:fullPageUp",
+        "alt+u": "scroll:fullPageUp",
+        "alt+d": "scroll:fullPageDown"
+      }
+    },
+    {
+      "context": "Scroll",
+      "bindings": {
+        "ctrl+u": "scroll:pageUp",
+        "alt+u": "scroll:pageUp",
+        "alt+d": "scroll:pageDown"
+      }
+    }
+  ]
+}
