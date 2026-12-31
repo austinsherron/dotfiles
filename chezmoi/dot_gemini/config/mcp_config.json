@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "code-review": {
+      "serverUrl": "http://127.0.0.1:7790/mcp"
+    },
+    "granola": {
+      "serverUrl": "https://mcp.granola.ai/mcp"
+    },
+    "linear": {
+      "serverUrl": "https://mcp.linear.app/mcp"
+    },
+    "notion": {
+      "serverUrl": "https://mcp.notion.com/mcp"
+    },
+    "sentry": {
+      "serverUrl": "https://mcp.sentry.dev/mcp"
+    }
+  }
+}

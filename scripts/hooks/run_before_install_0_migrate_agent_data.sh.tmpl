@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+
+# Moves agent data that Claude Code keeps under its config dir into the agent-neutral data dir
+# (AGENTS_DATA_DIR), so Codex and Antigravity read the same skills and memory:
+#
+#   ~/.config/claude/skills                    -> ${AGENTS_DATA_DIR}/skills
+#   ~/.config/claude/projects/<slug>/memory    -> ${AGENTS_DATA_DIR}/memory/<slug>
+#
+# Runs before every apply and is idempotent: a path that's already a symlink is skipped. Skills
+# must move before chezmoi replaces ~/.config/claude/skills w/ its symlink (symlink_skills.tmpl).
+# Memory has no chezmoi entry: Claude creates a memory dir per project, so each one is linked
+# here, on the next apply after Claude creates it.
+
+readonly CLAUDE_DIR="{{ .chezmoi.homeDir }}/.config/claude"
+readonly AGENTS_DIR="{{ .chezmoi.homeDir }}/.local/share/agents"
+
+function __move_and_link() {
+    local src="${1}"
+    local dst="${2}"
+
+    if [[ -L "${src}" || ! -d "${src}" ]]; then
+        return 0
+    fi
+
+    if [[ -e "${dst}" ]] && [[ -n "$(ls -A "${dst}")" ]]; then
+        ulogger warn "skipping src=${src}: dst=${dst} already has content; merge by hand"
+        return 0
+    fi
+
+    ulogger info "moving ${src} to ${dst}"
+    mkdir -p "$(dirname "${dst}")"
+    rmdir "${dst}" 2> /dev/null || true
+    mv "${src}" "${dst}"
+    ln -s "${dst}" "${src}"
+}
+
+mkdir -p "${AGENTS_DIR}/skills" "${AGENTS_DIR}/memory"
+
+# chezmoi owns the skills symlink, so move the dir's content and remove it; chezmoi creates the
+# link right after this script
+if [[ -d "${CLAUDE_DIR}/skills" && ! -L "${CLAUDE_DIR}/skills" ]]; then
+    ulogger info "moving ${CLAUDE_DIR}/skills/* to ${AGENTS_DIR}/skills"
+    find "${CLAUDE_DIR}/skills" -mindepth 1 -maxdepth 1 -exec mv -n {} "${AGENTS_DIR}/skills/" \;
+    rmdir "${CLAUDE_DIR}/skills"
+fi
+
+for memory in "${CLAUDE_DIR}"/projects/*/memory; do
+    slug="$(basename "$(dirname "${memory}")")"
+    __move_and_link "${memory}" "${AGENTS_DIR}/memory/${slug}"
+done

@@ -10,6 +10,7 @@
 [alias]
     add-all     = !ROOT=`git rev-parse --show-toplevel` && git add ${ROOT}
     add-tests   = !ROOT=`git rev-parse --show-toplevel` && git add ${ROOT}/'**tests/*'
+    add-fe      = !ROOT=`git rev-parse --show-toplevel` && git add ${ROOT}/frontend/
     checkoutr   = checkout
     default     = change-branch -d
     diff        = diff -M
@@ -85,6 +86,7 @@
     # [micro]
     a   = add
     aa  = add-all
+    af  = add-fe
     at  = add-tests
     br  = rename
     c   = commit

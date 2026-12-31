@@ -1,0 +1,44 @@
+{
+  "bash-output-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{ .chezmoi.homeDir }}/.config/claude/hooks/bash-output-guard.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "cld-save": {
+    "PostToolUse": [
+      {
+        "matcher": "write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cld-save plans"
+          },
+          {
+            "type": "command",
+            "command": "cld-save handoffs"
+          }
+        ]
+      }
+    ]
+  },
+  "turn-done": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "notify-terminal -t '✅ Antigravity' -m 'Task completed successfully'"
+      },
+      {
+        "type": "command",
+        "command": "cld-agent-status --state done"
+      }
+    ]
+  }
+}

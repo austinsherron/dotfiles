@@ -1,0 +1,67 @@
+{
+  "description": "Mirrors the claude-code hooks in ~/.config/claude/settings.json",
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "notify-terminal -t 🔔 Codex -m Permission needed"
+          },
+          {
+            "type": "command",
+            "command": "cld-agent-status --state input"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cld-save plans"
+          },
+          {
+            "type": "command",
+            "command": "cld-save handoffs"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{ .chezmoi.homeDir }}/.config/claude/hooks/bash-output-guard.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "notify-terminal -t ✅ Codex -m Task completed successfully"
+          },
+          {
+            "type": "command",
+            "command": "cld-agent-status --state done"
+          },
+          {
+            "type": "command",
+            "command": "cld-save plans"
+          },
+          {
+            "type": "command",
+            "command": "cld-save handoffs"
+          }
+        ]
+      }
+    ]
+  }
+}

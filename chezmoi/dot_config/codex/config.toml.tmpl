@@ -1,0 +1,67 @@
+model = "gpt-6.2-sol"
+
+# matches claude-code's "auto" permission mode: work freely in the workspace, ask before anything
+# outside it
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = true
+# handoffs, plans, and memory are shared w/ claude-code (see: AGENTS.md)
+writable_roots = [
+    "{{ env "CODE_ROOT" }}",
+    "{{ env "WORK_ROOT" }}",
+    "{{ .chezmoi.homeDir }}/.config/claude/handoffs",
+    "{{ .chezmoi.homeDir }}/.config/claude/plans",
+    "{{ .chezmoi.homeDir }}/.local/share/agents",
+    "{{ .chezmoi.homeDir }}/.local/share/claude",
+]
+
+[projects."{{ env "WORK_ROOT" }}/maybern"]
+trust_level = "trusted"
+
+[tui]
+screen_reader_detection_done = true
+vim_mode_default = true
+
+## mcp servers #################################################################
+
+# remote servers log in once w/ `codex mcp login <name>`; slack and google workspace need an oauth
+# client of my own, so they're not here yet
+
+[mcp_servers.code-review]
+url = "http://127.0.0.1:7790/mcp"
+
+[mcp_servers.granola]
+url = "https://mcp.granola.ai/mcp"
+
+[mcp_servers.linear]
+url = "https://mcp.linear.app/mcp"
+
+[mcp_servers.notion]
+url = "https://mcp.notion.com/mcp"
+
+[mcp_servers.sentry]
+url = "https://mcp.sentry.dev/mcp"
+
+## plugins #####################################################################
+
+# the maybern repo's marketplace (.agents/plugins/marketplace.json); mirrors claude-code's
+# enabledPlugins. A new plugin also needs a one-time `codex plugin add <plugin>@maybern`, which
+# copies it into ${CODEX_HOME}/plugins/cache.
+
+[marketplaces.maybern]
+source_type = "local"
+source = "{{ env "WORK_ROOT" }}/maybern"
+
+[plugins."maybern-dev@maybern"]
+enabled = true
+
+[plugins."maybern-incident-response@maybern"]
+enabled = true
+
+[plugins."maybern-monitoring@maybern"]
+enabled = true
+
+[plugins."maybern-ticket-lifecycle@maybern"]
+enabled = true

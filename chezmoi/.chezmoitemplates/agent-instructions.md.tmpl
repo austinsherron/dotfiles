@@ -1,39 +1,103 @@
-## Claude config directory
+{{- /* Global agent instructions, shared by every coding agent I use. Each agent's own
+       instructions file includes this template w/ (dict "agent" "<agent>" "chezmoi" .chezmoi);
+       agent is one of: claude, codex, antigravity. */ -}}
+{{- $agent := dig "agent" "" . }}
+{{- $home := .chezmoi.homeDir }}
+{{- $names := dict "claude" "Claude Code" "codex" "Codex" "antigravity" "Antigravity" }}
+{{- $name := get $names $agent }}
+{{- if not $name }}{{ fail (print "agent-instructions: unknown agent: " $agent) }}{{ end }}
+{{- $successors := dict
+      "claude" "cld --model {model} --permission-mode auto --name '{session-name}' 'Handoff doc: {path}'"
+      "codex" "codex 'Handoff doc: {path}'"
+      "antigravity" "agy -i 'Handoff doc: {path}'" }}
+{{- $successor := get $successors $agent -}}
+## Agent config directories
 
-My Claude config directory is `~/.config/claude` (`CLAUDE_CONFIG_DIR=/Users/austin/.config/claude`).
-There is no `~/.claude/` directory. When any skill, instruction, or default hardcodes a
-`~/.claude/<X>` path, use `~/.config/claude/<X>` instead (handoffs, memory, settings, transcripts).
+I use three coding agents: Claude Code, Codex, and Antigravity. This session runs in {{ $name }}.
+
+| Agent       | Config directory          | Env var                                       |
+|-------------|---------------------------|-----------------------------------------------|
+| Claude Code | `~/.config/claude`        | `CLAUDE_CONFIG_DIR={{ $home }}/.config/claude` |
+| Codex       | `~/.config/codex`         | `CODEX_HOME={{ $home }}/.config/codex`         |
+| Antigravity | `~/.gemini/config`        | none                                          |
+
+There is no `~/.claude/` or `~/.codex/` directory. When any skill, instruction, or default hardcodes
+a `~/.claude/<X>` path, use `~/.config/claude/<X>` instead (handoffs, plans, memory, settings,
+transcripts). This holds in every agent: handoffs and plans from every agent go to the same place.
+When one hardcodes `~/.codex/<X>`, use `~/.config/codex/<X>`.
+
+## Shared agent data
+
+Every agent reads the same skills and memory from `~/.local/share/agents` (`AGENTS_DATA_DIR`):
+
+* `skills/`: my user-level skills. `~/.config/claude/skills` and `~/.agents/skills` (read by Codex
+  and Antigravity) are symlinks to it.
+* `memory/<slug>/`: persistent memory per repository. `~/.config/claude/projects/<slug>/memory` is
+  a symlink to it.
 
 ## Claude data directory
 
-My Claude data directory is `~/.local/share/claude/handoffs` (`CLAUDE_DATA_DIR=/Users/austin/.local/share/claude`).
-I use this directory as a persistent store for handoffs and plans (see below).
+My Claude data directory is `~/.local/share/claude` (`CLAUDE_DATA_DIR={{ $home }}/.local/share/claude`).
+I use this directory as a persistent store for handoffs and plans from every agent (see below).
 
 ## Handoff storage
 
 I use a "tiered" handoff storage system:
 
-* Default handoff storage: `/Users/austin/.config/claude/handoffs/`
-* Persistent handoff storage: `/Users/austin/.local/share/claude/handoffs/`
+* Default handoff storage: `{{ $home }}/.config/claude/handoffs/`
+* Persistent handoff storage: `{{ $home }}/.local/share/claude/handoffs/`
 
-Persistent handoff storage is organized by repository.
-
-NOTE: Hooks are supposed to fire whenever a handoff is written to the default that calls
-`cld save h -f {handoff-path}` and writes it to the persistent location, but these don't reliably
-fire.
+Persistent handoff storage is organized by repository. Write handoffs to the default storage. A
+hook in each agent runs `cld-save` when a file lands there and copies it to the persistent storage,
+so no agent needs to run `cld save` itself.
 
 ## Plan storage
 
 I use a "tiered" plan storage system:
 
-* Default plan storage: `/Users/austin/.config/claude/plans/`
-* Persistent plan storage: `/Users/austin/.local/share/claude/plans/`
+* Default plan storage: `{{ $home }}/.config/claude/plans/`
+* Persistent plan storage: `{{ $home }}/.local/share/claude/plans/`
 
-Persistent plan storage is organized by repository.
+Persistent plan storage is organized by repository. The same hooks copy plans from the default to
+the persistent storage.
+{{- if ne $agent "claude" }}
 
-NOTE: Hooks are supposed to fire whenever a plan is written to the default that calls
-`cld save p -f {plan-path}` and writes it to the persistent location, but these don't reliably
-fire.
+## Memory
+
+I keep persistent memory per repository in `~/.local/share/agents/memory/<slug>/`. `<slug>` is the
+repository root path w/ each `/` replaced by `-`, e.g.: `-Users-austin-Workspace-maybern-maybern`.
+Claude Code reads and writes the same files, so keep the format below exactly.
+
+* At session start, read `MEMORY.md` in that directory if it exists. It's an index: one line per
+  memory file. Read a memory file when its line is relevant to the task.
+* Lines marked `S` are standing rules. Follow them.
+* Memories reflect what was true when they were written. Verify a file, function, or flag a memory
+  names before you rely on it.
+* Save a memory when I give guidance on how to work (a correction or a confirmed approach), or
+  state a fact that isn't in the code or the git history. Don't save what only matters to this
+  session.
+* One fact per file. Update an existing file rather than writing a duplicate. Delete a memory that
+  turns out to be wrong.
+* After you write the file, add a one-line pointer to `MEMORY.md`:
+  `- [Title](file.md) -- hook`. Never put memory content in `MEMORY.md`.
+
+Memory file format:
+
+```markdown
+---
+name: <short-kebab-case-slug>
+description: <one-line summary, used to decide relevance during recall>
+metadata:
+  type: user | feedback | project | reference
+---
+
+<the fact; for feedback/project, follow w/ **Why:** and **How to apply:** lines>
+```
+
+Types: `user` (who I am, my preferences), `feedback` (how I want you to work), `project` (ongoing
+work or constraints not derivable from the code; convert relative dates to absolute), `reference`
+(pointers to external resources).
+{{- end }}
 
 ## Writing python in the maybern repo
 
@@ -152,10 +216,10 @@ Claude, etc.), please do so according to the following rules:
 ## After running `/handoff`
 
 After running `/handoff`, please include in the output a command for starting the next
-Claude session w/ that handoff:
+session w/ that handoff{{ if ne $agent "claude" }} (see "Successor commands" below){{ end }}:
 
 ```
-cld --model {model} --permission-mode auto --name '{session-name}' 'Handoff doc: {path-to-handoff-doc}'
+{{ $successor }}
 ```
 
 ### Context
@@ -194,7 +258,7 @@ After `/handoff` finishes, end your output w/ a shell command that starts the ne
 handoff doc:
 
 ```bash
-cld --model {model} --permission-mode auto --name '{session-name}' 'Handoff doc: {path}'
+{{ $successor }}
 ```
 
 * `{path}`: absolute path to the handoff doc you just wrote.
@@ -234,12 +298,37 @@ Examples:
 * If the current session name doesn't follow the ticket pattern, reuse the name as-is and use `opus`.
 * If the session name contains a `'`, write it as `'\''` so the shell quoting doesn't break.
 
+{{- if ne $agent "claude" }}
+
+### Successor commands
+
+Print the command for the agent this session runs in ({{ $name }}):
+
+```bash
+{{ $successor }}
+```
+
+Also print the Claude Code command, so I can switch agents:
+
+```bash
+{{ get $successors "claude" }}
+```
+
+The `{model}` rules above name Claude models and apply only to the Claude Code command. Neither
+Codex nor Antigravity can set a session name at start: I run `/rename '{session-name}'` after it
+starts, so still give me `{session-name}`.
+{{- end }}
+
 ## Bash output
 
 Keep Bash output small; large results waste context.
 
 * Pipe long output through `head`, `tail`, or `grep`.
+{{- if eq $agent "claude" }}
 * Don't `cat` large files. Use Read w/ `offset`/`limit` instead.
+{{- else }}
+* Don't `cat` large files. Read them in ranges (e.g.: `sed -n '1,120p'`) instead.
+{{- end }}
 * Prefer `git diff --stat` or `--name-only` before a full diff, and pass `--quiet` to noisy
   commands (e.g.: `git worktree add -q`).
 * A `bash-output-guard.sh` hook blocks oversized `cat`/`git diff`/`git log` output. Append

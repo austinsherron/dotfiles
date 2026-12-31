@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 #
-# PreToolUse hook for Bash: blocks commands that would dump large output into context.
+# PreToolUse hook for shell commands: blocks commands that would dump large output into context.
+# Works as a claude-code or codex hook (matcher "Bash") and as an antigravity hook (matcher
+# "run_command").
 #
 # Checks each `&&`/`||`/`;`-separated segment of an unpiped command:
 #   * `cat FILE...`             -- blocked when the files total more than the size limit.
@@ -8,7 +10,9 @@
 #                                  by running the read-only git command first).
 #   * `git worktree add ...`    -- blocked w/out `-q`/`--quiet` (it prints a progress dump).
 #
-# Exit 2 blocks the call and sends stderr back to Claude.
+# claude-code and codex: exit 2 blocks the call and sends stderr back to the agent.
+# antigravity: a {"decision":"deny"} object on stdout blocks the call; its reason goes back to the
+# agent.
 #
 # Env:
 #   CLAUDE_BASH_GUARD_MAX_BYTES  size limit in bytes (default: 16000, ~4k tokens)
@@ -20,7 +24,8 @@ set -uo pipefail
 MAX_BYTES="${CLAUDE_BASH_GUARD_MAX_BYTES:-16000}"
 
 input="$(cat)"
-cmd="$(jq -r '.tool_input.command // empty' <<< "$input")"
+cmd="$(jq -r '.tool_input.command // .toolCall.args.CommandLine // empty' <<< "$input")"
+antigravity="$(jq -r 'has("toolCall")' <<< "$input")"
 cwd="$(jq -r '.cwd // empty' <<< "$input")"
 [[ -n "$cmd" ]] || exit 0
 [[ -n "$cwd" && -d "$cwd" ]] || cwd="$PWD"
@@ -30,9 +35,17 @@ cwd="$(jq -r '.cwd // empty' <<< "$input")"
 [[ "$cmd" == *"allow-large-output"* ]] && exit 0
 
 block() {
-  echo "Blocked by bash-output-guard: $1" >&2
-  echo "Pipe the output through head/tail/grep (or add --stat/--name-only), use Read" \
-    "w/ offset/limit for files, or append '# allow-large-output' if you need all of it." >&2
+  local reason
+  reason="Blocked by bash-output-guard: $1"$'\n'"Pipe the output through head/tail/grep (or add"
+  reason+=" --stat/--name-only), read files in ranges, or append '# allow-large-output' if you"
+  reason+=" need all of it."
+
+  if [[ "$antigravity" == "true" ]]; then
+    jq -n --arg reason "$reason" '{decision: "deny", reason: $reason}'
+    exit 0
+  fi
+
+  echo "$reason" >&2
   exit 2
 }
 
